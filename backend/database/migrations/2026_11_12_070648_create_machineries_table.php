@@ -13,9 +13,13 @@ return new class extends Migration
 	{
 		Schema::create('machineries', function (Blueprint $table) {
 			$table->id('asset_number');
-			$table->string('model');
+			$table->string('machine_description');
+			$table->string('machine_manufacturer');
+			$table->string('serial_number');
+			$table->string('machine_model');
 			$table->string('department');
 			$table->string('operational_status');
+			$table->string('location');
 			$table->date('acquisition_date');
 		});
 	}
