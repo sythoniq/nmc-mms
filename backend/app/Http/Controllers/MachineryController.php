@@ -7,56 +7,28 @@ use App\Models\Machinery;
 
 class MachineryController extends Controller
 {
-
-	public function index()
+	public function getMachines()
 	{
 		$machineries = Machinery::all();
-		return response()->json([$machineries]);
+		return response()->json(['success' => true, 'machines' => $machineries], 200);
 	}
 
-	/**
-		 * Show the form for creating a new resource.
-		 */
-	public function create()
-	{
-		//
-	}
-
-	/**
-		 * Store a newly created resource in storage.
-		 */
-	public function store(Request $request)
-	{
-		//
-	}
-
-	public function show(string $asset_number)
+	public function getSpecificMachine(string $asset_number)
 	{
 		$machine = Machinery::findOrFail($asset_number);
-		return response()->json([$machine]);
+		return response()->json(['success' => true, 'machine' => $machine], 200);
 	}
 
-	/**
-		 * Show the form for editing the specified resource.
-		 */
-	public function edit(string $id)
-	{
-		//
-	}
+	public function addNewMachine(Request $request) {
+		$validated = $request->validate([
+			'asset_number' => 'required|string|max:255',
+			'machinery_name' => 'required|string|max:255',
+		]);
+		$machine = Machinery::create([
+			'asset_number' => $validated['asset_number'],
+			'machinery_name' => $validated['machinery_name']
+		]);
 
-	/**
-		 * Update the specified resource in storage.
-		 */
-	public function update(Request $request, string $id)
-	{
-		//
-	}
-
-	/**
-		 * Remove the specified resource from storage.
-		 */
-	public function destroy(string $id)
-	{
-		//
+		return response()->json(['success' => true, 'machine' => $machine], 200)
 	}
 }

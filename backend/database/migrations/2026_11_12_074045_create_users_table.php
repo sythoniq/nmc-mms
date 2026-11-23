@@ -15,7 +15,13 @@ return new class extends Migration
 			$table->id('user_id');
 			$table->string('user_email')->unique();
 			$table->string('user_hash');
-			$table->string('user_role');
+			$table->enum('user_role', [
+				"admin",
+				"manager",
+				"technician",
+				"personnel",
+				"management"	
+			]);
 		});
 	}
 

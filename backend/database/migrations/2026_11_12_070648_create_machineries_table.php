@@ -12,15 +12,30 @@ return new class extends Migration
 	public function up(): void
 	{
 		Schema::create('machineries', function (Blueprint $table) {
-			$table->id('asset_number');
-			$table->string('machine_description');
-			$table->string('machine_manufacturer');
-			$table->string('serial_number');
-			$table->string('machine_model');
-			$table->string('department');
-			$table->string('operational_status');
-			$table->string('location');
-			$table->date('acquisition_date');
+			$table->id();
+			$table->string('asset_number')->unique();
+
+			$table->string('machinery_name');
+			$table->string('category')->nullable();
+
+			$table->string('manufacturer')->nullable();
+			$table->string('model')->nullable();
+			$table->string('serial_number')->nullable()->unique();
+
+			$table->string('location')->nullable();
+
+			$table->date('installation_date')->nullable();
+
+			$table->enum('status', [
+				'operational',
+				'under_maintenance',
+				'out_of_service',
+				'decommissioned'
+			])->default('operational');
+
+			$table->text('description')->nullable();
+
+			$table->timestamps();
 		});
 	}
 
