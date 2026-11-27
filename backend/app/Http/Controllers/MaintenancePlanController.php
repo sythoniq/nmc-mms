@@ -2,47 +2,32 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Machinery;
+use App\Models\MaintenancePlan;
 use Illuminate\Http\Request;
 
 class MaintenancePlanController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        //
-    }
+	public function getAllMaintenancePlans() {
+		$plans = MaintenancePlan::with('machinery:id,asset_number')->get();
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        //
-    }
+		return response()->json([
+			"success" => true,
+			"plans" => $plans
+		]);
+	}
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(string $id)
-    {
-        //
-    }
+	public function getMaintenancePlan(Request $request) {
+		$machinery = Machinery::where('asset_number', $request->route('asset_number'))->firstOrFail();
+		$plans = $machinery->maintenancePlan()->get();
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, string $id)
-    {
-        //
-    }
+		return response()->json([
+			'success' => true,
+			'plans' => $plans
+		]);
+	}
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(string $id)
-    {
-        //
-    }
+	public function newMaintenancePlan() {
+
+	}
 }

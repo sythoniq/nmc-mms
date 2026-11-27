@@ -15,7 +15,7 @@ class MachineryController extends Controller
 
 	public function getSpecificMachine(string $asset_number)
 	{
-		$machine = Machinery::findOrFail($asset_number);
+		$machine = Machinery::where('asset_number', $asset_number)->firstOrFail();
 		return response()->json(['success' => true, 'machine' => $machine], 200);
 	}
 
@@ -29,6 +29,6 @@ class MachineryController extends Controller
 			'machinery_name' => $validated['machinery_name']
 		]);
 
-		return response()->json(['success' => true, 'machine' => $machine], 200)
+		return response()->json(['success' => true, 'machine' => $machine], 200);
 	}
 }

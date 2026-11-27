@@ -2,20 +2,34 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
-#[Table(key: 'asset_number')]
 class Machinery extends Model
 {
-	public function maintenanceRequest() {
-		return $this->hasMany(MaintenanceRequest::class);
-	}
+    use HasFactory;
 
-	public function maintenancePlan() {
-		return $this->hasMany(MaintenancePlan::class);
-	}
-	
-	use HasFactory;
+    public function maintenanceRequest()
+    {
+        return $this->hasMany(
+            MaintenanceRequest::class,
+            'machinery_id',
+            'id'
+        );
+    }
+
+    public function maintenancePlan()
+    {
+        return $this->hasMany(
+            MaintenancePlan::class,
+            'machinery_id',
+            'id'
+        );
+    }
+
+    public function getRouteKeyName()
+    {
+        return 'asset_number';
+    }
 }
+

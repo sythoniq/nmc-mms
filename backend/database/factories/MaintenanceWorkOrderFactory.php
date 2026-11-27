@@ -2,6 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Models\Machinery;
+use App\Models\MaintenanceRequest;
+use App\Models\User;
 use App\Models\MaintenanceWorkOrder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
