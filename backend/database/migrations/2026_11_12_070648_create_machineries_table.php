@@ -24,6 +24,7 @@ return new class extends Migration
 
 			$table->string('location')->nullable();
 
+			$table->decimal('operating_hours', 12, 2)->default(0);
 			$table->date('installation_date')->nullable();
 
 			$table->enum('status', [

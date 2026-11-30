@@ -55,8 +55,7 @@ class UserController extends Controller
 
 		$key = env('JWT_SECRET');
 		$payload = [
-			'user_id' => $user->user_id,
-			'email' => $user->user_email,
+			'sub' => $user->user_email,
 			'iat' => time(),
 			'exp' => time() + 1800,
 		];

@@ -8,14 +8,18 @@ use Symfony\Component\HttpFoundation\Response;
 
 class Role
 {
-	/**
-		 * Handle an incoming request.
-		 *
-		 * @param  Closure(Request): (Response)  $next
-		 */
-	public function handle(Request $request, Closure $next, ...$role): Response
+	public function handle(Request $request, Closure $next, string ...$roles): Response
 	{
-		
-		return response()->json([$role], 200);
+		$user = $request->user();
+
+		if (!$user) {
+			return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+		}
+
+		if ($roles && !in_array($user->user_role, $roles, true)) {
+			return response()->json(['success' => false, 'message' => 'Forbidden'], 403);
+		}
+
+		return $next($request);
 	}
 }

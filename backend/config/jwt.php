@@ -1,5 +1,5 @@
 <?php
 
 return [
-	'secret' => env('JWT_SECRET'),
+	'secret' => env('JWT_SECRET')
 ];
