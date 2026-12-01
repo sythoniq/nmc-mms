@@ -19,7 +19,8 @@ class MachineryController extends Controller
 		return response()->json(['success' => true, 'machine' => $machine], 200);
 	}
 
-	public function addNewMachine(Request $request) {
+	public function addNewMachine(Request $request) 
+	{
 		$validated = $request->validate([
 			'asset_number' => 'required|string|max:255',
 			'machinery_name' => 'required|string|max:255',
@@ -30,5 +31,27 @@ class MachineryController extends Controller
 		]);
 
 		return response()->json(['success' => true, 'machine' => $machine], 200);
+	}
+
+	public function updateStatus(Request $request, string $asset_number) 
+	{
+		$machine = Machinery::where('asset_number', $asset_number)->firstOrFail();	
+		$validated = $request->validate([
+			'status' => 'required|in:operational,under_maintenance,out_of_service'
+		]);
+		$machine['status'] = $validated['status'];
+
+		return response()->json([ 'success' => true, 'machine' =>  $machine], 200);
+	}
+
+	public function logHours(Request $request, string $asset_number) 
+	{
+		$machine = Machinery::where('asset_number', $asset_number)->firstOrFail();
+		$validated = $request->validate([
+			'hours' => 'required|numeric'
+		]);
+		$machine->increment('operating_hours', $validated['hours']);
+
+		return response()->json([ 'success' => true, 'machine' => $machine], 200);
 	}
 }

@@ -31,7 +31,6 @@ return new class extends Migration
 				'operational',
 				'under_maintenance',
 				'out_of_service',
-				'decommissioned'
 			])->default('operational');
 
 			$table->text('description')->nullable();

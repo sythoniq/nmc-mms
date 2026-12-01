@@ -36,7 +36,6 @@ return new class extends Migration
 				'pending',
 				'approved',
 				'rejected',
-				'converted',
 				'cancelled'
 			])->default('pending');
 
