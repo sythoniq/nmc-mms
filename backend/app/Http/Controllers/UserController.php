@@ -22,13 +22,13 @@ class UserController extends Controller
 		$validated = $request->validate([
 			'user_email' => 'required|string|max:255',
 			'user_password' => 'required|string|max:255',
-			'user_role' => 'required|string|max:255',
+			'user_role' => 'sometimes|nullable|string|max:255',
 		]);
 
 		$user = User::create([
 			'user_email' => $validated['user_email'],
 			'user_hash' => Hash::make($validated['user_password']),
-			'user_role' => $validated['user_role'],
+			'user_role' => $validated['user_role'] ?? 'personnel',
 		]);
 		return response()->json($user, 200);
 	}

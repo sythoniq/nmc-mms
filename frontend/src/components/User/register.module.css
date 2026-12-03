@@ -1,0 +1,45 @@
+.registerPage {
+	height: 100%;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+
+.registerWrapper {
+	height: calc(100vh - 40%);
+	width: calc(100vw - 50%);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2.5rem;
+	font-size: 1.25rem;
+}
+
+.registerForm {
+	display: flex;
+	flex-direction: column;
+	gap: 1.5rem;
+	max-width: 80%;
+	width: 69%;
+}
+
+.registerForm > div {
+	display: flex;
+	flex-direction: column;
+	gap: .2rem;
+}
+
+.registerForm > div > input {
+	font-size: 1.2rem;
+	padding: .2em;
+}
+
+.registerForm > button {
+	align-self: center;
+	width: 60%;
+	font-size: 1.25rem;
+	background-color: rgba(50, 200, 50, 0.7);
+	border: none;
+	border-radius: 12px;
+	padding: .2em;
+}
