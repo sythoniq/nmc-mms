@@ -10,3 +10,5 @@ use App\Http\Middleware\Role;
 
 Route::post("/user/register", [UserController::class, "register"]);
 Route::post("/user/login", [UserController::class, "login"]);
+
+Route::get('/user/me', [UserController::class, "currentUser"]);

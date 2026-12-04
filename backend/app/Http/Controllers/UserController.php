@@ -65,4 +65,7 @@ class UserController extends Controller
 		return response()->json([
 			'success' => true, 'message' => "User logged In", 'token' => $token], 200);
 	}
+
+	public function currentUser(Request $request) {
+	}
 }
