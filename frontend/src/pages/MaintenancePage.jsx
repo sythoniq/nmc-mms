@@ -31,7 +31,7 @@ export default function MaintenancePage() {
   const activeTab = searchParams.get("tab") || "alerts";
 
   const [machines, setMachines] = useState([]);
-  const [technicians, setTechnicians] = useState([]);
+  const [assignableUsers, setAssignableUsers] = useState([]);
   const [alerts, setAlerts] = useState({ overdue: [], upcoming: [], summary: {} });
   const [schedules, setSchedules] = useState([]);
   const [plans, setPlans] = useState([]);
@@ -40,6 +40,15 @@ export default function MaintenancePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  // Inline Create Work Order from Preventive Plan form (Alerts & Schedule tab)
+  const [planWoTarget, setPlanWoTarget] = useState(null);
+  const [planWoForm, setPlanWoForm] = useState({
+    assigned_to: "",
+    priority: "medium",
+    scheduled_start: "",
+    description: "",
+  });
 
   // Create Preventive Plan form
   const [showPlanForm, setShowPlanForm] = useState(false);
@@ -84,18 +93,25 @@ export default function MaintenancePage() {
       apiFetch("/maintenance/work-orders"),
     ];
     if (canManage) {
-      requests.push(apiFetch("/users?role=technician"));
+      requests.push(apiFetch("/users"));
     }
 
     Promise.all(requests)
-      .then(([machinesRes, alertsRes, schedulesRes, plansRes, woRes, techRes]) => {
+      .then(([machinesRes, alertsRes, schedulesRes, plansRes, woRes, usersRes]) => {
         if (!alive) return;
         setMachines(machinesRes.machines ?? []);
         setAlerts(alertsRes);
         setSchedules(schedulesRes.schedules ?? []);
         setPlans(plansRes.plans ?? []);
         setWorkOrders(woRes.work_orders ?? []);
-        if (techRes?.users) setTechnicians(techRes.users);
+        if (usersRes?.users) {
+          // Order technicians first so they appear at the top of assignment dropdowns.
+          const roleOrder = { technician: 0, manager: 1, admin: 2, personnel: 3, management: 4 };
+          const sorted = [...usersRes.users].sort(
+            (a, b) => (roleOrder[a.user_role] ?? 9) - (roleOrder[b.user_role] ?? 9)
+          );
+          setAssignableUsers(sorted);
+        }
         setError("");
       })
       .catch((err) => {
@@ -150,14 +166,33 @@ export default function MaintenancePage() {
     }
   }
 
-  async function handleGenerateWorkOrder(planId) {
+  function openPlanWorkOrderForm(plan) {
+    setPlanWoTarget(plan);
+    setPlanWoForm({
+      assigned_to: "",
+      priority: "medium",
+      scheduled_start: "",
+      description: plan.description ?? "",
+    });
+  }
+
+  async function handleGenerateWorkOrder(e) {
+    e.preventDefault();
+    if (!planWoTarget) return;
     setError("");
     setNotice("");
     try {
-      const res = await apiFetch(`/maintenance/plans/${planId}/work-order`, {
+      const res = await apiFetch(`/maintenance/plans/${planWoTarget.id}/work-order`, {
         method: "POST",
-        body: { auto_approve: true },
+        body: {
+          auto_approve: true,
+          assigned_to: planWoForm.assigned_to ? Number(planWoForm.assigned_to) : null,
+          priority: planWoForm.priority,
+          scheduled_start: planWoForm.scheduled_start || null,
+          description: planWoForm.description || null,
+        },
       });
+      setPlanWoTarget(null);
       setNotice(`Created work order ${res.work_order?.work_order_number}.`);
       loadAll();
     } catch (err) {
@@ -228,6 +263,21 @@ export default function MaintenancePage() {
       loadAll();
     } catch (err) {
       setError(err.message || "Failed to create work order");
+    }
+  }
+
+  async function handleAssignWorkOrder(woId, assigneeId) {
+    setError("");
+    setNotice("");
+    try {
+      await apiFetch(`/maintenance/work-orders/${woId}`, {
+        method: "PATCH",
+        body: { assigned_to: assigneeId ? Number(assigneeId) : null },
+      });
+      setNotice(assigneeId ? "Work order assigned." : "Work order unassigned.");
+      loadAll();
+    } catch (err) {
+      setError(err.message || "Failed to assign work order");
     }
   }
 
@@ -365,7 +415,7 @@ export default function MaintenancePage() {
                                   {canManage && (
                                     <button
                                       className="btn btnSm btnPrimary"
-                                      onClick={() => handleGenerateWorkOrder(plan.id)}
+                                      onClick={() => openPlanWorkOrderForm(plan)}
                                     >
                                       Create WO
                                     </button>
@@ -388,6 +438,69 @@ export default function MaintenancePage() {
                   </div>
                 )}
               </div>
+
+              {planWoTarget && canManage && (
+                <form className="card" onSubmit={handleGenerateWorkOrder}>
+                  <div className="pageHead" style={{ marginBottom: 12 }}>
+                    <h2>
+                      Create Work Order — {planWoTarget.machinery?.asset_number} ({planWoTarget.plan_name})
+                    </h2>
+                    <button
+                      type="button"
+                      className="btn btnSm"
+                      onClick={() => setPlanWoTarget(null)}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                  <div className="formGrid">
+                    <div className="field">
+                      <label>Assign To User</label>
+                      <select
+                        value={planWoForm.assigned_to}
+                        onChange={(e) => setPlanWoForm({ ...planWoForm, assigned_to: e.target.value })}
+                      >
+                        <option value="">Unassigned</option>
+                        {assignableUsers.map((u) => (
+                          <option key={u.user_id} value={u.user_id}>
+                            {u.user_email} ({u.user_role})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label>Priority</label>
+                      <select
+                        value={planWoForm.priority}
+                        onChange={(e) => setPlanWoForm({ ...planWoForm, priority: e.target.value })}
+                      >
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="critical">Critical</option>
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label>Scheduled Start</label>
+                      <input
+                        type="datetime-local"
+                        value={planWoForm.scheduled_start}
+                        onChange={(e) => setPlanWoForm({ ...planWoForm, scheduled_start: e.target.value })}
+                      />
+                    </div>
+                    <div className="field full">
+                      <label>Description</label>
+                      <textarea
+                        value={planWoForm.description}
+                        onChange={(e) => setPlanWoForm({ ...planWoForm, description: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                  <div className="actions" style={{ marginTop: 12 }}>
+                    <button type="submit" className="btn btnPrimary">Create Work Order</button>
+                  </div>
+                </form>
+              )}
             </div>
           )}
 
@@ -613,15 +726,15 @@ export default function MaintenancePage() {
                       </select>
                     </div>
                     <div className="field">
-                      <label>Assign Technician</label>
+                      <label>Assign To User</label>
                       <select
                         value={woForm.assigned_to}
                         onChange={(e) => setWoForm({ ...woForm, assigned_to: e.target.value })}
                       >
                         <option value="">Unassigned</option>
-                        {technicians.map((t) => (
-                          <option key={t.user_id} value={t.user_id}>
-                            {t.user_email}
+                        {assignableUsers.map((u) => (
+                          <option key={u.user_id} value={u.user_id}>
+                            {u.user_email} ({u.user_role})
                           </option>
                         ))}
                       </select>
@@ -667,95 +780,137 @@ export default function MaintenancePage() {
                         </tr>
                       </thead>
                       <tbody>
-                        {workOrders.map((wo) => (
-                          <tr key={wo.id}>
-                            <td><strong>{wo.work_order_number}</strong></td>
-                            <td>{wo.machinery?.asset_number}</td>
-                            <td>
-                              {wo.title}
-                              {wo.materials_used && (
-                                <div className="muted">Materials: {wo.materials_used}</div>
-                              )}
-                            </td>
-                            <td>{wo.type} · {wo.priority}</td>
-                            <td>{wo.assignee?.user_email || "Unassigned"}</td>
-                            <td>
-                              <span className={`badge ${woStatusBadge(wo.status)}`}>
-                                {wo.status.replaceAll("_", " ")}
-                              </span>
-                            </td>
-                            <td>
-                              <div className="actions">
-                                {canManage && wo.status === "pending_approval" && (
-                                  <>
-                                    <button
-                                      className="btn btnSm btnSuccess"
-                                      onClick={() => handleWoAction(wo.id, "approve")}
-                                    >
-                                      Approve
-                                    </button>
-                                    <button
-                                      className="btn btnSm btnDanger"
-                                      onClick={() => handleWoAction(wo.id, "reject")}
-                                    >
-                                      Reject
-                                    </button>
-                                  </>
+                        {workOrders.map((wo) => {
+                          const isEditableWo = !["completed", "cancelled", "rejected"].includes(wo.status);
+                          const assigneeMissingFromList =
+                            wo.assignee &&
+                            !assignableUsers.some((u) => Number(u.user_id) === Number(wo.assigned_to));
+
+                          return (
+                            <tr key={wo.id}>
+                              <td className="nowrap"><strong>{wo.work_order_number}</strong></td>
+                              <td className="nowrap">{wo.machinery?.asset_number}</td>
+                              <td>
+                                {wo.title}
+                                {wo.materials_used && (
+                                  <div className="muted">Materials: {wo.materials_used}</div>
                                 )}
-                                {canExecute && ["approved", "pending_approval"].includes(wo.status) && (
-                                  <button
-                                    className="btn btnSm btnPrimary"
-                                    onClick={() =>
-                                      handleWoAction(wo.id, "start", { record_downtime: true })
-                                    }
+                              </td>
+                              <td className="nowrap">{wo.type} · {wo.priority}</td>
+                              <td>
+                                {canManage && isEditableWo ? (
+                                  <select
+                                    aria-label={`Assign ${wo.work_order_number}`}
+                                    value={wo.assigned_to ?? ""}
+                                    onChange={(e) => handleAssignWorkOrder(wo.id, e.target.value)}
                                   >
-                                    Start
-                                  </button>
-                                )}
-                                {canExecute && ["in_progress", "approved"].includes(wo.status) && (
-                                  <button
-                                    className="btn btnSm btnSuccess"
-                                    onClick={() => setCompletingWoId(wo.id)}
-                                  >
-                                    Complete
-                                  </button>
-                                )}
-                              </div>
-                              {completingWoId === wo.id && (
-                                <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
-                                  <input
-                                    placeholder="Completion notes"
-                                    value={completeNotes.completion_notes}
-                                    onChange={(e) =>
-                                      setCompleteNotes({ ...completeNotes, completion_notes: e.target.value })
-                                    }
-                                  />
-                                  <input
-                                    placeholder="Materials used (e.g. 2x V-Belts)"
-                                    value={completeNotes.materials_used}
-                                    onChange={(e) =>
-                                      setCompleteNotes({ ...completeNotes, materials_used: e.target.value })
-                                    }
-                                  />
-                                  <div className="actions">
-                                    <button
-                                      className="btn btnSm btnSuccess"
-                                      onClick={() => handleWoAction(wo.id, "complete", completeNotes)}
-                                    >
-                                      Confirm Complete
-                                    </button>
-                                    <button
-                                      className="btn btnSm"
-                                      onClick={() => setCompletingWoId(null)}
-                                    >
-                                      Cancel
-                                    </button>
+                                    <option value="">Unassigned</option>
+                                    {assigneeMissingFromList && (
+                                      <option value={wo.assigned_to}>
+                                        {wo.assignee.user_email}
+                                      </option>
+                                    )}
+                                    {assignableUsers.map((u) => (
+                                      <option key={u.user_id} value={u.user_id}>
+                                        {u.user_email} ({u.user_role})
+                                      </option>
+                                    ))}
+                                  </select>
+                                ) : (
+                                  <div className="actions" style={{ alignItems: "center" }}>
+                                    <span>{wo.assignee?.user_email || "Unassigned"}</span>
+                                    {canExecute &&
+                                      isEditableWo &&
+                                      Number(wo.assigned_to) !== Number(user?.user_id) && (
+                                        <button
+                                          type="button"
+                                          className="btn btnSm"
+                                          onClick={() => handleAssignWorkOrder(wo.id, user.user_id)}
+                                        >
+                                          Assign to me
+                                        </button>
+                                      )}
                                   </div>
+                                )}
+                              </td>
+                              <td className="nowrap">
+                                <span className={`badge ${woStatusBadge(wo.status)}`}>
+                                  {wo.status.replaceAll("_", " ")}
+                                </span>
+                              </td>
+                              <td>
+                                <div className="actions">
+                                  {canManage && wo.status === "pending_approval" && (
+                                    <>
+                                      <button
+                                        className="btn btnSm btnSuccess"
+                                        onClick={() => handleWoAction(wo.id, "approve")}
+                                      >
+                                        Approve
+                                      </button>
+                                      <button
+                                        className="btn btnSm btnDanger"
+                                        onClick={() => handleWoAction(wo.id, "reject")}
+                                      >
+                                        Reject
+                                      </button>
+                                    </>
+                                  )}
+                                  {canExecute && ["approved", "pending_approval"].includes(wo.status) && (
+                                    <button
+                                      className="btn btnSm btnPrimary"
+                                      onClick={() =>
+                                        handleWoAction(wo.id, "start", { record_downtime: true })
+                                      }
+                                    >
+                                      Start
+                                    </button>
+                                  )}
+                                  {canExecute && ["in_progress", "approved"].includes(wo.status) && (
+                                    <button
+                                      className="btn btnSm btnSuccess"
+                                      onClick={() => setCompletingWoId(wo.id)}
+                                    >
+                                      Complete
+                                    </button>
+                                  )}
                                 </div>
-                              )}
-                            </td>
-                          </tr>
-                        ))}
+                                {completingWoId === wo.id && (
+                                  <div style={{ marginTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
+                                    <input
+                                      placeholder="Completion notes"
+                                      value={completeNotes.completion_notes}
+                                      onChange={(e) =>
+                                        setCompleteNotes({ ...completeNotes, completion_notes: e.target.value })
+                                      }
+                                    />
+                                    <input
+                                      placeholder="Materials used (e.g. 2x V-Belts)"
+                                      value={completeNotes.materials_used}
+                                      onChange={(e) =>
+                                        setCompleteNotes({ ...completeNotes, materials_used: e.target.value })
+                                      }
+                                    />
+                                    <div className="actions">
+                                      <button
+                                        className="btn btnSm btnSuccess"
+                                        onClick={() => handleWoAction(wo.id, "complete", completeNotes)}
+                                      >
+                                        Confirm Complete
+                                      </button>
+                                      <button
+                                        className="btn btnSm"
+                                        onClick={() => setCompletingWoId(null)}
+                                      >
+                                        Cancel
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

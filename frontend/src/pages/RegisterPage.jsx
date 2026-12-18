@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { apiFetch } from "../../api/client.js";
-import styles from "./register.module.css";
+import { apiFetch } from "../api/client.js";
 
 /**
- * Registration form calling `POST /api/user/register` and redirecting to
- * `/login` on success.
+ * Registration page (`/register`) calling `POST /api/user/register` and
+ * redirecting to `/login` on success.
  */
-export default function Register() {
+export default function RegisterPage() {
   const [userEmail, setUserEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -33,14 +32,22 @@ export default function Register() {
   }
 
   return (
-    <div className={styles.registerPage}>
-      <div className={styles.registerWrapper}>
-        <h2>Sign Up</h2>
-        {error && <div className="errorBanner">{error}</div>}
-        <form onSubmit={handleRegister} className={styles.registerForm}>
+    <div className="authWrap">
+      <div className="card">
+        <div className="pageHead" style={{ marginBottom: 14 }}>
           <div>
-            <label>Email</label>
+            <h1>Create Account</h1>
+            <p className="muted">Register for access to NMC MMS.</p>
+          </div>
+        </div>
+
+        {error && <div className="errorBanner">{error}</div>}
+
+        <form onSubmit={handleRegister} className="formGrid" style={{ gridTemplateColumns: "1fr" }}>
+          <div className="field">
+            <label htmlFor="register-email">Email</label>
             <input
+              id="register-email"
               type="email"
               value={userEmail}
               placeholder="john.doe@nmc.go.ke"
@@ -48,9 +55,11 @@ export default function Register() {
               required
             />
           </div>
-          <div>
-            <label>Password</label>
+
+          <div className="field">
+            <label htmlFor="register-password">Password</label>
             <input
+              id="register-password"
               type="password"
               value={password}
               placeholder="Password (min 8 characters)"
@@ -60,14 +69,19 @@ export default function Register() {
             />
           </div>
 
-          <button disabled={submitting}>
+          <button
+            type="submit"
+            className="btn btnPrimary"
+            style={{ justifyContent: "center" }}
+            disabled={submitting}
+          >
             {submitting ? "Creating account..." : "Sign Up"}
           </button>
         </form>
-        <span className="splitLine" />
-        <span>
+
+        <p className="authFooter">
           Already have an account? <Link to="/login">Login</Link>
-        </span>
+        </p>
       </div>
     </div>
   );
